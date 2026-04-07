@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>职道了 | 你的职场导航专家</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;700;900&display=swap');
+        [v-cloak] { display: none; }
+        body { 
+            font-family: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background-color: #FDFBF7; 
+            color: #1c1917; 
+            -webkit-font-smoothing: antialiased; 
+        }
+        .glass { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255, 255, 255, 0.3); }
+        .card-hover { transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); border: 1px solid #f1f1f1; }
+        .card-hover:hover { transform: translateY(-10px); box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.05); border-color: #0d9488; }
+        .active-nav { color: #0d9488 !important; font-weight: 900; }
+        .active-nav::after { content: ''; position: absolute; bottom: -4px; left: 0; width: 100%; height: 3px; background: #0d9488; border-radius: 2px; }
+        .bento { background: white; border-radius: 2.5rem; padding: 2rem; border: 1px solid #f3f3f3; }
+        #poster-hidden-area { position: fixed; left: -9999px; top: 0; width: 750px; background: #FDFBF7; }
+        .pending-tag { background: #f9f9f9; color: #d1d1d1; border: 1px dashed #e5e5e5; }
+    </style>
+</head>
+<body>
+    <div id="app" v-cloak class="min-h-screen flex flex-col">
+        <nav class="sticky top-0 z-[100] glass h-20">
+            <div class="max-w-6xl mx-auto px-6 h-full flex items-center justify-between">
+                <div class="text-2xl font-black tracking-tighter flex items-center gap-2 cursor-pointer" @click="currentPage = 'home'">
+                    职道了<span class="w-2.5 h-2.5 bg-teal-500 rounded-full"></span>
+                </div>
+                <div class="hidden md:flex space-x-10">
+                    <span v-for="n in ['home', 'test', 'wiki', 'resources', 'contact']" 
+                          :key="n" @click="currentPage = n"
+                          class="relative cursor-pointer text-sm font-bold text-stone-400 hover:text-stone-900 transition-all uppercase tracking-widest"
+                          :class="{'active-nav': currentPage === n}">
+                        {{ {home:'首页', test:'测评', wiki:'热门岗位百科', resources:'资源导航', contact:'联系我们'}[n] }}
+                    </span>
+                </div>
+                <button @click="currentPage = 'test'" class="bg-stone-900 text-white px-7 py-3 rounded-full text-xs font-black hover:bg-teal-600 transition-all">立即自测</button>
+            </div>
+        </nav>
+
+        <main class="flex-grow max-w-6xl mx-auto w-full px-6 py-10">
+            <section v-if="currentPage === 'home'" class="space-y-32 py-10">
+                <div class="text-center space-y-10">
+                    <h1 class="text-6xl md:text-[7rem] font-black text-stone-900 leading-[0.9] tracking-tighter">
+                        不仅仅是建议<br><span class="text-teal-600">更是职业确定性</span>
+                    </h1>
+                    <p class="text-stone-400 text-xl md:text-2xl max-w-3xl mx-auto font-medium leading-relaxed">
+                        融合盖洛普才干、MBTI 与霍兰德兴趣，为 0-3 年职场人定制的「温暖而硬核」的进化方案。
+                    </p>
+                    <div class="pt-8">
+                        <button @click="currentPage = 'test'" class="bg-teal-600 text-white px-12 py-6 rounded-3xl font-black text-xl shadow-2xl shadow-teal-100 hover:scale-105 transition-all">开启我的深度诊断</button>
+                    </div>
+                </div>
+                <div class="grid md:grid-cols-3 gap-8">
+                    <div v-for="item in introItems" class="bento card-hover">
+                        <div class="w-16 h-16 bg-stone-50 text-teal-600 rounded-2xl flex items-center justify-center mb-8"><i :data-lucide="item.i"></i></div>
+                        <h3 class="text-2xl font-black mb-4">{{ item.t }}</h3>
+                        <p class="text-stone-400 text-sm leading-relaxed font-medium">{{ item.d }}</p>
+                    </div>
+                </div>
+            </section>
+
+            <section v-if="currentPage === 'test'" class="max-w-3xl mx-auto py-10">
+                <div v-if="testStep === 'prepare'" class="space-y-12">
+                    <div class="text-center"><h2 class="text-4xl font-black">三位一体诊断中心</h2><p class="text-stone-400 mt-4 font-bold tracking-wide">科学组合性格、天赋与兴趣，揭示职场护城河</p></div>
+                    <div class="grid gap-6">
+                        <div class="bento flex flex-col md:flex-row items-center justify-between gap-6 hover:border-teal-500 transition-all">
+                            <div class="flex items-center gap-6 flex-col md:flex-row text-center md:text-left">
+                                <div class="w-16 h-16 bg-teal-50 text-teal-600 rounded-full flex items-center justify-center shrink-0"><i data-lucide="brain"></i></div>
+                                <div><h4 class="font-black text-lg">1. 盖洛普核心才干 (精简版)</h4><p class="text-sm text-stone-400">15 道核心题，快速扫描你的原生天赋</p></div>
+                            </div>
+                            <button @click="testStep = 'gallup'" class="bg-stone-900 text-white px-10 py-4 rounded-2xl font-black text-sm w-full md:w-auto">开始测试</button>
+                        </div>
+                        <div class="bento flex flex-col md:flex-row items-center justify-between gap-6">
+                            <div class="flex items-center gap-6 flex-col md:flex-row text-center md:text-left">
+                                <div class="w-16 h-16 bg-stone-50 text-stone-400 rounded-full flex items-center justify-center shrink-0"><i data-lucide="link"></i></div>
+                                <div><h4 class="font-black text-lg">2. MBTI 性格测试</h4><p class="text-sm text-stone-400">去 Apesk 测完后记下四位代码</p></div>
+                            </div>
+                            <a href="http://www.apesk.com/mbti/dati.asp" target="_blank" class="border-2 border-stone-100 px-10 py-4 rounded-2xl font-black text-sm text-center w-full md:w-auto hover:bg-stone-50">打开链接</a>
+                        </div>
+                        <div class="bento flex flex-col md:flex-row items-center justify-between gap-6">
+                            <div class="flex items-center gap-6 flex-col md:flex-row text-center md:text-left">
+                                <div class="w-16 h-16 bg-stone-50 text-stone-400 rounded-full flex items-center justify-center shrink-0"><i data-lucide="compass"></i></div>
+                                <div><h4 class="font-black text-lg">3. 霍兰德职业兴趣</h4><p class="text-sm text-stone-400">去 Apesk 测完后记下主要字母</p></div>
+                            </div>
+                            <a href="http://www.apesk.com/holland2/" target="_blank" class="border-2 border-stone-100 px-10 py-4 rounded-2xl font-black text-sm text-center w-full md:w-auto hover:bg-stone-50">打开链接</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="testStep === 'gallup'" class="space-y-10">
+                    <div class="flex justify-between items-center">
+                        <button @click="goBack" v-if="currentIdx > 0" class="flex items-center gap-2 text-stone-400 hover:text-teal-600 font-bold transition-colors">
+                            <i data-lucide="chevron-left"></i> 上一步
+                        </button>
+                        <div v-else></div>
+                        <h3 class="text-xl font-black">才干扫描 ({{ currentIdx + 1 }}/15)</h3>
+                    </div>
+                    <div class="w-full h-3 bg-stone-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-teal-500 transition-all duration-500" :style="{ width: ((currentIdx+1)/15*100)+'%' }"></div>
+                    </div>
+                    <div class="grid gap-6 py-10">
+                        <button v-for="c in ['A', 'B']" :key="c" @click="handleAnswer(c)" class="p-10 bg-white border-2 border-stone-50 rounded-[2.5rem] text-left hover:border-teal-500 hover:bg-teal-50 transition-all group">
+                            <span class="block text-[10px] font-black text-stone-300 group-hover:text-teal-400 uppercase mb-4 tracking-[0.2em]">选项 {{c}}</span>
+                            <span class="text-xl font-bold leading-tight">{{ questions[currentIdx]['option'+c] }}</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div v-if="testStep === 'extra'" class="space-y-10">
+                    <div class="bento shadow-sm space-y-10 p-8 md:p-16">
+                        <h3 class="text-3xl font-black italic text-center">录入站外结果，生成全景报告</h3>
+                        <div class="grid md:grid-cols-2 gap-10">
+                            <div class="space-y-4">
+                                <label class="text-xs font-black text-stone-400 uppercase tracking-widest">MBTI 代码 (如 ENFP)</label>
+                                <input v-model="mbtiIn" type="text" placeholder="ENFP" class="w-full p-6 bg-stone-50 rounded-2xl outline-none ring-1 ring-stone-100 focus:ring-2 focus:ring-teal-500 uppercase font-mono text-3xl font-black">
+                            </div>
+                            <div class="space-y-4">
+                                <label class="text-xs font-black text-stone-400 uppercase tracking-widest">霍兰德主码</label>
+                                <select v-model="hollandIn" class="w-full p-6 bg-stone-50 rounded-2xl outline-none font-black text-xl ring-1 ring-stone-100">
+                                    <option v-for="h in ['R','I','A','S','E','C']" :value="h">{{h}}型 - {{ hollandMap[h] }}</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button @click="finishTest" class="w-full bg-stone-900 text-white py-7 rounded-3xl font-black text-xl shadow-xl hover:bg-teal-600 transition-all">开启深度分析</button>
+                    </div>
+                </div>
+            </section>
+
+            <section v-if="currentPage === 'wiki'" class="space-y-12 py-10">
+                <div class="flex flex-wrap gap-3">
+                    <button v-for="c in cats" :key="c" @click="filterC = c" 
+                            :class="filterC === c ? 'bg-teal-600 text-white shadow-lg' : 'bg-white text-stone-400 border border-stone-100'"
+                            class="px-7 py-3 rounded-full text-xs font-black transition-all uppercase tracking-tighter">
+                        {{ c }}
+                    </button>
+                </div>
+                <div class="grid md:grid-cols-3 gap-8">
+                    <div v-for="j in filteredJobs" :key="j.name + j.cat" 
+                         :class="j.isPending ? 'pending-tag cursor-default' : 'bento card-hover group'">
+                        <div class="flex justify-between items-start mb-6">
+                            <h3 class="text-xl font-black" :class="j.isPending ? 'text-stone-300' : 'group-hover:text-teal-600'">{{ j.name }}</h3>
+                            <span v-if="j.isPending" class="text-[10px] font-bold">待更新</span>
+                        </div>
+                        <div v-if="!j.isPending" class="space-y-4">
+                            <span class="px-3 py-1 bg-teal-50 text-teal-700 rounded-lg text-[10px] font-black uppercase tracking-widest">{{ j.cat }}</span>
+                            <p class="text-sm text-stone-400 leading-relaxed font-medium">{{ j.intro }}</p>
+                            <div class="pt-4 border-t border-stone-50 space-y-2">
+                                <div class="text-[10px] font-black text-stone-300 uppercase">匹配才干: {{ j.tals }}</div>
+                                <div class="text-[10px] font-black text-teal-600/60">适合: {{ j.fit }}</div>
+                            </div>
+                        </div>
+                        <div v-else class="h-32 flex items-center justify-center italic text-stone-200 text-sm">更多资源正在收录中...</div>
+                    </div>
+                </div>
+            </section>
+
+            <section v-if="currentPage === 'resources'" class="space-y-12 py-10">
+                <div class="text-center py-10"><h2 class="text-5xl font-black">职场资源加速墙</h2><p class="text-stone-400 mt-4 font-bold">精选官方服务入口</p></div>
+                <div class="grid md:grid-cols-4 gap-6">
+                    <a v-for="r in resLinks" :key="r.n" :href="r.u" target="_blank" class="bento card-hover text-center space-y-4 p-8">
+                        <div class="w-16 h-16 bg-stone-50 text-teal-600 rounded-3xl flex items-center justify-center mx-auto"><i :data-lucide="r.i"></i></div>
+                        <h4 class="font-black text-xl">{{ r.n }}</h4>
+                        <p class="text-xs text-stone-400 leading-relaxed font-bold">{{ r.d }}</p>
+                    </a>
+                </div>
+            </section>
+
+            <section v-if="currentPage === 'contact'" class="py-20 flex flex-col md:flex-row items-center gap-20">
+                <div class="flex-1 space-y-12">
+                    <h2 class="text-5xl md:text-7xl font-black leading-tight text-center md:text-left">你是否正在<br><span class="text-teal-600">经历职场困惑？</span></h2>
+                    <div class="grid gap-6">
+                        <div v-for="p in painPoints" :key="p.q" class="bento p-8 flex items-start gap-6 border-l-8 border-teal-500">
+                            <div>
+                                <h4 class="text-lg font-black mb-3 text-stone-800">{{ p.q }}</h4>
+                                <p class="text-stone-400 text-sm font-medium leading-relaxed">{{ p.a }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex-1 max-w-sm w-full">
+                    <div class="bg-white p-10 rounded-[4rem] shadow-2xl border-8 border-stone-50 text-center space-y-8">
+                        <div class="bg-stone-50 p-8 rounded-[3rem] shadow-inner"><img src="1..png" class="w-full rounded-2xl" alt="QR"></div>
+                        <div class="space-y-2">
+                            <div class="font-black text-3xl text-stone-800">扫码预约咨询</div>
+                            <p class="text-[10px] text-stone-300 font-black tracking-[0.4em] uppercase">Professional Navigator</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section v-if="currentPage === 'report'" class="max-w-4xl mx-auto space-y-10 pb-20">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-4xl font-black italic">天赋全景深度报告</h2>
+                    <button @click="generatePoster" class="bg-teal-600 text-white px-10 py-4 rounded-full font-black shadow-lg flex items-center gap-3 hover:scale-105 transition-all">
+                        <i data-lucide="image"></i> 生成分享海报
+                    </button>
+                </div>
+                <div class="bg-white p-10 md:p-16 rounded-[4rem] shadow-2xl border border-stone-50 space-y-12">
+                    <div class="grid md:grid-cols-3 gap-6">
+                        <div class="p-8 bg-stone-50 rounded-[2.5rem] text-center border border-stone-100">
+                            <span class="text-[10px] font-black text-stone-300 mb-3 block uppercase tracking-widest">性格底色</span>
+                            <div class="text-4xl font-black italic text-stone-800">{{ mbtiIn }}</div>
+                        </div>
+                        <div class="p-8 bg-teal-50 rounded-[2.5rem] text-center border border-teal-100">
+                            <span class="text-[10px] font-black text-teal-600/50 mb-3 block uppercase tracking-widest">职业动机</span>
+                            <div class="text-4xl font-black italic text-teal-600">{{ hollandIn }}型</div>
+                        </div>
+                        <div class="p-8 bg-stone-900 rounded-[2.5rem] text-center text-white">
+                            <span class="text-[10px] font-black opacity-30 mb-3 block uppercase tracking-widest">头号才干</span>
+                            <div class="text-3xl font-black">#{{ topTalents[0] }}</div>
+                        </div>
+                    </div>
+                    <div class="space-y-6">
+                        <h4 class="text-2xl font-black flex items-center gap-3"><i data-lucide="award" class="text-teal-600"></i> 五大核心天赋武器</h4>
+                        <div class="flex flex-wrap gap-4">
+                            <div v-for="(t, i) in topTalents" :key="t" class="px-6 py-4 bg-white border-2 border-stone-100 rounded-2xl flex items-center gap-4">
+                                <span class="w-8 h-8 rounded-full bg-stone-900 text-white flex items-center justify-center text-xs font-black">{{ i+1 }}</span>
+                                <span class="font-bold text-stone-700">{{ t }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-10">
+                        <h4 class="text-3xl font-black border-l-8 border-teal-500 pl-6 italic">深度分析</h4>
+                        <div class="space-y-8 text-stone-600 text-lg leading-[2.2] font-medium">
+                            <div v-for="p in analysisParas" :key="p" class="bg-stone-50/50 p-10 rounded-[3rem]" v-html="p"></div>
+                        </div>
+                    </div>
+                    <div class="pt-10 border-t border-dashed text-center">
+                        <p class="text-stone-400 font-black text-sm tracking-[0.2em]">职道了 · 2026 深度职业诊断报告</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <div v-if="showPosterModal" class="fixed inset-0 z-[300] flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-stone-900/80 backdrop-blur-sm" @click="showPosterModal = false"></div>
+            <div class="relative bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-6">
+                <div class="flex justify-between items-center"><h3 class="font-black text-xl">保存海报分享</h3><button @click="showPosterModal = false" class="p-2"><i data-lucide="x"></i></button></div>
+                <img :src="posterUrl" class="w-full rounded-xl shadow-inner" alt="Poster">
+                <p class="text-center text-stone-400 text-xs font-bold animate-pulse">长按图片保存到手机</p>
+            </div>
+        </div>
+
+        <div id="poster-hidden-area">
+            <div class="p-16 space-y-12">
+                <div class="flex justify-between items-end border-b-8 border-stone-900 pb-12">
+                    <div><h1 class="text-6xl font-black italic">职道了诊断报告</h1><p class="text-stone-400 font-black tracking-[0.2em] text-xl">2026 CAREER DNA</p></div>
+                    <div class="text-right text-4xl font-black text-teal-600">{{ mbtiIn }}</div>
+                </div>
+                <div class="grid grid-cols-3 gap-8">
+                    <div class="bento bg-stone-50 border-none p-10 text-center"><div class="text-2xl font-black space-y-2"><div v-for="t in topTalents.slice(0,3)">#{{t}}</div></div></div>
+                    <div class="bento bg-teal-600 text-white border-none p-10 text-center"><div class="text-7xl font-black italic">{{ hollandIn }}</div></div>
+                    <div class="bento bg-stone-900 text-white border-none p-10 text-center flex flex-col justify-center"><div class="text-xl font-black">职业全景图</div><div class="text-[10px] opacity-40 mt-2">REPORT BY ZHIDAOLE</div></div>
+                </div>
+                <div class="bento bg-white p-12"><p class="text-stone-600 leading-loose font-medium text-lg">{{ analysisParas[0].replace(/<[^>]+>/g, '').slice(0, 140) }}...</p></div>
+                <div class="flex justify-between items-center bg-stone-50 p-12 rounded-[3rem]">
+                    <div class="flex items-center gap-8"><img src="1..png" class="w-24 h-24 rounded-2xl bg-white p-2"><div><h4 class="text-2xl font-black">扫码获取完整分析</h4><p class="text-xs opacity-40 mt-1 uppercase">Unlock Your Potential</p></div></div>
+                    <div class="text-right text-xs opacity-20 font-black italic">ZHIDAOLE · 2026</div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="py-16 border-t text-center text-stone-300 text-[10px] font-black tracking-[0.6em] uppercase">
+            &copy; 2026 Zhidaole Career / All Rights Reserved
+        </footer>
+    </div>
+
+    <script>
+        const { createApp, ref, computed, nextTick, onMounted } = Vue;
+        createApp({
+            setup() {
+                const currentPage = ref('home');
+                const testStep = ref('prepare');
+                const currentIdx = ref(0);
+                const mbtiIn = ref('');
+                const hollandIn = ref('S');
+                const filterC = ref('全部');
+                const scores = ref({});
+                const topTalents = ref([]);
+                const testHistory = ref([]);
+                const showPosterModal = ref(false);
+                const posterUrl = ref('');
+
+                const hollandMap = { 'R':'实际', 'I':'研究', 'A':'艺术', 'S':'社会', 'E':'企业', 'C':'常规' };
+                const cats = ['全部', 'IT / 技术', '产品 / 运营', '设计 / 创意', '咨询 / 管理', '金融 / 商务', '教育 / 服务'];
+
+                const questions = [
+                    { optionA: "我倾向于追求明确的结果和进度", optionB: "我更在意过程中人的感受和关系", talentA: "执行", talentB: "体谅" },
+                    { optionA: "我总是能一眼看到事情未来的多种可能", optionB: "我更擅长处理当下具体琐碎的事务", talentA: "战略", talentB: "执行" },
+                    { optionA: "我享受在聚光灯下说服他人的快感", optionB: "我享受独自深度思考逻辑的静谧", talentA: "取悦", talentB: "分析" },
+                    { optionA: "我喜欢结交新朋友，扩展社交圈", optionB: "我更愿意维护深度的、长久的老友关系", talentA: "取悦", talentB: "关联" },
+                    { optionA: "我喜欢按计划行事，讨厌突发状况", optionB: "我擅长在混乱中快速调整，寻找出路", talentA: "统筹", talentB: "适应" },
+                    { optionA: "我喜欢研究事物背后的原理和真相", optionB: "我喜欢直接动手，通过行动拿到反馈", talentA: "分析", talentB: "行动" },
+                    { optionA: "我会不自觉地把不同的人和事联系起来", optionB: "我更倾向于把事物拆解成独立的模块", talentA: "关联", talentB: "分析" },
+                    { optionA: "我喜欢这种“赢”和“领先”的感觉", optionB: "我喜欢这种“稳”和“靠谱”的感觉", talentA: "竞争", talentB: "执行" },
+                    { optionA: "我善于发现他人的闪光点并给予鼓励", optionB: "我善于发现流程中的漏洞并进行优化", talentA: "体谅", talentB: "责任" },
+                    { optionA: "我总是有写不完的创意和新想法", optionB: "我总是能把现有的想法落地执行", talentA: "创新", talentB: "执行" },
+                    { optionA: "我喜欢通过文字或语言清晰表达观点", optionB: "我更喜欢通过数据和图表证明观点", talentA: "交流", talentB: "分析" },
+                    { optionA: "我倾向于先思考清楚再开始动手", optionB: "我倾向于先做起来，在过程中迭代", talentA: "思维", talentB: "行动" },
+                    { optionA: "我喜欢学习新知识，享受从0到1", optionB: "我喜欢把已经擅长的事做到极致", talentA: "学习", talentB: "专注" },
+                    { optionA: "遇到困难时，我首先想的是谁能帮我", optionB: "遇到困难时，我首先想的是逻辑哪错了", talentA: "交流", talentB: "分析" },
+                    { optionA: "我的人生观是“世界充满了联系”", optionB: "我的人生观是“一步一个脚印”", talentA: "关联", talentB: "责任" }
+                ];
+
+                const fullJobsData = [
+                    // IT / 技术
+                    { name: "前端开发工程师", cat: "IT / 技术", intro: "负责Web界面开发与维护，使用HTML、CSS、JS实现页面交互。", fit: "逻辑清晰、注重细节、理工科或转行人群", tals: "学习、战略、执行" },
+                    { name: "后端开发工程师", cat: "IT / 技术", intro: "负责服务器逻辑开发、数据库设计与接口搭建，保障系统运行。", fit: "擅长逻辑推理、系统思考能力强", tals: "学习、分析、执行" },
+                    { name: "Java开发工程师", cat: "IT / 技术", intro: "从事企业级系统开发，基于Spring Boot构建后端服务。", fit: "喜欢结构化开发、稳定成长路径", tals: "学习、分析、执行" },
+                    { name: "Python数据分析师", cat: "IT / 技术", intro: "负责数据清洗、分析与可视化，支持业务决策。", fit: "数理能力强、对数据敏感", tals: "学习、分析、战略" },
+                    { name: "人工智能工程师", cat: "IT / 技术", intro: "负责机器学习模型训练与AI应用开发。", fit: "对前沿技术感兴趣、学习力极强", tals: "学习、战略、创新" },
+                    // 产品 / 运营
+                    { name: "产品经理", cat: "产品 / 运营", intro: "负责产品规划、需求分析与版本迭代，连接业务与技术。", fit: "擅长沟通、全局思考能力强", tals: "交流、战略、行动" },
+                    { name: "运营专员", cat: "产品 / 运营", intro: "负责活动策划、用户运营及数据分析。", fit: "执行力强、对用户体验敏感", tals: "行动、交流、执行" },
+                    { name: "市场专员", cat: "产品 / 运营", intro: "负责品牌推广与市场活动执行。", fit: "外向、善沟通、有创意", tals: "交流、影响力、战略" },
+                    { name: "用户增长专员", cat: "产品 / 运营", intro: "负责用户增长策略与数据分析优化。", fit: "对数据敏感、擅长策略制定", tals: "分析、战略、行动" },
+                    { name: "内容运营", cat: "产品 / 运营", intro: "负责内容策划与创作，提升用户活跃度。", fit: "表达力强、有创意的文科生", tals: "交流、学习、创新" },
+                    // 设计 / 创意
+                    { name: "UI设计师", cat: "设计 / 创意", intro: "负责产品界面设计与视觉呈现。", fit: "视觉敏感度高、审美好", tals: "创新、执行、交流" },
+                    { name: "UX设计师", cat: "设计 / 创意", intro: "负责用户体验优化与交互设计。", fit: "喜欢研究用户行为", tals: "分析、学习、创新" },
+                    { name: "平面设计师", cat: "设计 / 创意", intro: "负责品牌视觉、海报及宣传物料设计。", fit: "有设计基础和创意能力", tals: "创新、学习、交流" },
+                    { name: "视频剪辑师", cat: "设计 / 创意", intro: "负责短视频剪辑与多媒体制作。", fit: "喜欢视频内容、有耐心", tals: "创新、行动、学习" },
+                    { name: "插画设计师", cat: "设计 / 创意", intro: "负责插画创作与视觉表达。", fit: "绘画能力强、创意丰富", tals: "创新、学习、想象力" },
+                    // 咨询 / 管理
+                    { name: "项目经理", cat: "咨询 / 管理", intro: "负责项目整体推进、资源协调与进度管理。", fit: "组织能力强、善于统筹", tals: "战略、执行、行动" },
+                    { name: "企业管理顾问", cat: "咨询 / 管理", intro: "为企业提供战略与运营优化建议。", fit: "对商业有洞察力的人", tals: "战略、分析、学习" },
+                    { name: "人力资源专员", cat: "咨询 / 管理", intro: "负责招聘、培训与员工关系。", fit: "善沟通、有同理心", tals: "交流、责任、体谅" },
+                    { name: "培训讲师", cat: "咨询 / 管理", intro: "负责课程设计与培训授课。", fit: "表达力强、逻辑清晰", tals: "交流、学习、行动" },
+                    { name: "战略分析师", cat: "咨询 / 管理", intro: "负责企业战略研究与数据分析。", fit: "逻辑能力强、擅长总结", tals: "战略、分析、学习" },
+                    // 金融 / 商务
+                    { name: "金融分析师", cat: "金融 / 商务", intro: "负责财务分析与投资评估。", fit: "对数字敏感、逻辑强", tals: "分析、战略、学习" },
+                    { name: "投资顾问", cat: "金融 / 商务", intro: "为客户提供理财与投资建议。", fit: "善沟通、风险意识强", tals: "交流、分析、战略" },
+                    { name: "会计", cat: "金融 / 商务", intro: "负责财务核算与报表制作。", fit: "细致耐心、稳定性强", tals: "责任、分析、执行" },
+                    { name: "审计专员", cat: "金融 / 商务", intro: "负责财务审计与风险控制。", fit: "严谨细致、规则意识强", tals: "分析、责任、学习" },
+                    { name: "商务拓展（BD）", cat: "金融 / 商务", intro: "负责商业合作与渠道拓展。", fit: "外向、谈判能力强", tals: "交流、行动、战略" },
+                    // 教育 / 服务
+                    { name: "心理咨询师", cat: "教育 / 服务", intro: "提供心理测评与咨询服务。", fit: "共情能力强、愿意助人", tals: "体谅、和谐、交流" },
+                    { name: "学术研究员", cat: "教育 / 服务", intro: "负责科研与数据分析。", fit: "耐心强、喜欢深入研究", tals: "学习、分析、战略" },
+                    { name: "教育产品运营", cat: "教育 / 服务", intro: "负责教育产品策划与运营。", fit: "对教育行业有兴趣", tals: "交流、学习、行动" },
+                    { name: "客服专员", cat: "教育 / 服务", intro: "负责客户服务与问题处理。", fit: "耐心强、沟通能力好", tals: "体谅、交流、行动" },
+                    { name: "新媒体运营", cat: "教育 / 服务", intro: "负责社交媒体内容与社群运营。", fit: "擅长内容创作、喜欢互联网", tals: "创新、交流、行动" }
+                ];
+
+                const handleAnswer = (c) => {
+                    const q = questions[currentIdx.value];
+                    const t = c === 'A' ? q.talentA : q.talentB;
+                    testHistory.value.push({ idx: currentIdx.value, talent: t });
+                    scores.value[t] = (scores.value[t] || 0) + 1;
+                    if (currentIdx.value < 14) currentIdx.value++;
+                    else {
+                        topTalents.value = Object.entries(scores.value).sort((a,b)=>b[1]-a[1]).slice(0,5).map(i=>i[0]);
+                        testStep.value = 'extra';
+                    }
+                };
+
+                const goBack = () => {
+                    if (testHistory.value.length === 0) return;
+                    const last = testHistory.value.pop();
+                    scores.value[last.talent] -= 1;
+                    currentIdx.value = last.idx;
+                };
+
+                const finishTest = () => { currentPage.value = 'report'; window.scrollTo(0,0); nextTick(() => lucide.createIcons()); };
+
+                const analysisParas = computed(() => {
+                    const m = mbtiIn.value.toUpperCase();
+                    if(!m || m.length < 4) return ["请在测评中输入完整的 MBTI 代码以解锁深度解析。"];
+                    
+                    const p1 = `<strong>【天赋画像：你独特的才干指纹】</strong><br>亲爱的伙伴，通过盖洛普测评，你的 Top 5 才干（${topTalents.value.join('、')}）展现了一个鲜活的职业内核。核心才干 <strong>“${topTalents.value[0]}”</strong> 决定了你处理问题的本能逻辑。结合 <strong>${m}</strong> 的性格底色，你并非一个平庸的执行者，而是一个具备深度自我觉察能力的职业选手。这种才干组合意味着你在${m.includes('I')?'深度思考与精细化产出':'资源链接与影响力扩展'}方面拥有天然的溢价能力。你不需要去模仿别人，你的天赋武器库已经足够应对复杂职场。`;
+                    
+                    const p2 = `<strong>【性格特质：当直觉遇见逻辑】</strong><br>作为一位 <strong>${m}</strong>，你在职场中表现出的 <strong>${m.includes('N')?'跳跃性思维和愿景感知':'严密逻辑与实事求是'}</strong>，是你与环境互动的基础。霍兰德 <strong>${hollandIn.value}型</strong> 偏好则解释了你工作的动力源泉。你不仅是在寻找一份“工作”，更是在寻找一个能够让你感到“被需要”且能产生“正向反馈”的微型生态。这种特质让你在 0-3 年新人阶段会比同龄人更早地产生职场危机感——这不是焦虑，而是你的天赋正在寻找更高价值的承载体。`;
+                    
+                    const p3 = `<strong>【性格雷区与进化路径】</strong><br>专业的咨询视角告诉我们，你的 <strong>${topTalents.value[1]}</strong> 与 <strong>${topTalents.value[2]}</strong> 既是利刃也是双刃剑。在不确定的环境下，你可能会因为追求极致的 <strong>${topTalents.value[0]}</strong> 而陷入过度内耗。我们需要将这种“内力”转化为向外的“爆发力”。你目前的内耗本质上是你在用“通用标准”衡量自己。当你真正学会调用 <strong>${topTalents.value[4]}</strong> 进行战略平衡时，你会发现那些曾经困扰你的“选择难题”其实都有明确的优劣排序。`;
+                    
+                    // 第四部分：适配职场方向 (定制逻辑)
+                    let direction = "";
+                    const isBigCity = m.includes('E') && (scores.value['竞争'] > 0 || scores.value['行动'] > 0);
+                    const isSystem = m.includes('J') && (scores.value['责任'] > 0 || scores.value['执行'] > 0);
+                    const isManager = scores.value['交流'] > 0 || scores.value['取悦'] > 0 || scores.value['统筹'] > 0;
+
+                    direction += `<strong>【适配职场方向】</strong><br>`;
+                    direction += `● <strong>地域选择</strong>：建议优先考虑 <strong>${isBigCity?'一线/新一线大城市':'环境熟悉的二三线城市/老家'}</strong>。你的性格能量更适合在${isBigCity?'充满竞争与高频流动的资源中心':'稳定的人脉网络与低压环境中'}释放。 <br>`;
+                    direction += `● <strong>组织定位</strong>：比起中规中矩的职能岗位，<strong>${isSystem?'规章严明的大厂/体制内单位':'充满不确定性但灵活的初创企业/创意公司'}</strong> 更能匹配你的${m.includes('J')?'结构化需求':'灵活变通天性'}。 <br>`;
+                    direction += `● <strong>发展路径</strong>：目前的才干矩阵指示你属于 <strong>${isManager?'复合型管理潜力股':'专家型深耕选手'}</strong>。现阶段建议侧重于 <strong>${isManager?'横向积累资源与协调能力':'纵向钻研业务核心竞争力'}</strong>，不要过早进行无意义的赛道切换。 <br>`;
+                    direction += `● <strong>推荐行业</strong>：结合霍兰德 ${hollandIn.value} 型，你的高适配赛道为 <strong>${{R:'智能制造/实业',I:'互联网/学术',A:'传媒/艺术/咨询',S:'教育/医疗/公益',E:'金融/商务/公关',C:'财税/供应链'}[hollandIn.value]}</strong> 领域。`;
+
+                    return [p1, p2, p3, direction];
+                });
+
+                const generatePoster = () => {
+                    const el = document.getElementById('poster-hidden-area');
+                    html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#FDFBF7' }).then(canvas => {
+                        posterUrl.value = canvas.toDataURL('image/png');
+                        showPosterModal.value = true;
+                        nextTick(() => lucide.createIcons());
+                    });
+                };
+
+                const filteredJobs = computed(() => {
+                    const filtered = filterC.value === '全部' ? fullJobsData : fullJobsData.filter(j=>j.cat === filterC.value);
+                    const results = [...filtered];
+                    // 每个类别后留1个待更新
+                    const currentCats = filterC.value === '全部' ? cats.filter(c=>c!=='全部') : [filterC.value];
+                    currentCats.forEach(c => {
+                        results.push({ name: "更多岗位", cat: c, isPending: true });
+                    });
+                    return results;
+                });
+
+                const introItems = [
+                    {t:'三维诊断', i:'target', d:'整合盖洛普、MBTI与霍兰德，勾勒最真实的职场DNA。'},
+                    {t:'深度解析', i:'layers', d:'温暖而硬核的解读，直击痛点，拒绝空谈虚词。'},
+                    {t:'岗位映射', i:'map-pin', d:'精准匹配热门职业赛道，让你的天赋有处发光。'}
+                ];
+
+                const resLinks = [
+                    {n:"国家政务服务网", i:"globe", u:"https://gjzwfw.www.gov.cn", d:"官方一站式入口。"},
+                    {n:"中国公共招聘网", i:"briefcase", u:"http://job.mohrss.gov.cn", d:"职位信息真实权威。"},
+                    {n:"国家职业资格查询", i:"file-badge", u:"http://zscx.osta.org.cn", d:"官方技能证书验证。"},
+                    {n:"大学生就业服务", i:"graduation-cap", u:"https://www.ncss.cn", d:"政策辅导与签约平台。"}
+                ];
+
+                const painPoints = [
+                    {q:"刷遍经验贴和职业建议，却不清楚自身优势在哪想努力却没有方向，越来越焦虑。", a:"长期陷入“我什么都不会”“什么优势都没有”的自我否定与内耗中。"},
+                    {q:"校招offer选择焦虑，难以做出有效取舍。", a:"面对陌生职场，不知道应该提前准备什么。"},
+                    {q:"0-3年职场新人想重新定位适配方向，却摸不清自己的长板，担心选错赛道，反复试错。", a:"0经验转岗，不懂如何凸显优势，与心仪offer擦肩而过。"}
+                ];
+
+                onMounted(() => lucide.createIcons());
+
+                return {
+                    currentPage, testStep, currentIdx, questions, mbtiIn, hollandIn, handleAnswer, goBack, finishTest, topTalents, 
+                    analysisParas, cats, filterC, filteredJobs, introItems, resLinks, painPoints, hollandMap,
+                    generatePoster, showPosterModal, posterUrl
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
